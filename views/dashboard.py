@@ -45,6 +45,9 @@ def collect_inputs() -> tuple[str, str, str | None]:
 def scrape_and_store(target_url: str, mode: str, heading_pattern: str | None) -> None:
     """Scrape one article, store the rows it produced, and report any failure."""
     try:
+        if mode == "Headings" and heading_pattern:
+            re.compile(heading_pattern)
+
         with st.spinner("Scraping the page…"):
             rows = auto_scrape(target_url, mode=mode, heading_pattern=heading_pattern)
     except requests.Timeout:
@@ -65,9 +68,9 @@ def scrape_and_store(target_url: str, mode: str, heading_pattern: str | None) ->
     except requests.RequestException as exc:
         st.error(f"The request to Wikipedia could not be completed: {exc}")
         return
-    except re.error as exc:
+    except re.error:
         st.error(
-            f"That heading regular expression is not valid ({exc}). "
+            "That heading regular expression is not valid. "
             "Try a plain word such as History, or escape any special characters."
         )
         return
