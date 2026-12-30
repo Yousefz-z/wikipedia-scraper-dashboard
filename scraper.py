@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 
 import pandas as pd
 import requests
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 
 CURRENCY_CHARS = re.compile(r"[£$€,]")
 CITATION_RE = re.compile(r"\s*\[[^\]]+\]")
@@ -20,7 +20,7 @@ def _clean_text(value: str) -> str:
     return CITATION_RE.sub("", value).replace("\xa0", " ").strip()
 
 
-def _maybe_number(value):
+def _maybe_number(value: str | None) -> float | str | None:
     """Convert '£51.77' -> 51.77, but leave anything that isn't purely
     numeric (once currency symbols/commas are stripped) as text."""
     if value is None:
@@ -33,7 +33,7 @@ def _maybe_number(value):
         return cleaned
 
 
-def extract_field(item, spec: str):
+def extract_field(item: Tag, spec: str) -> float | str | None:
     """Pull one field out of a BeautifulSoup item using a NAME=SELECTOR spec's selector half."""
     css_selector, _, attr = spec.partition("@")
     css_selector = css_selector.strip()
@@ -76,7 +76,9 @@ def parse_page(
                 continue
 
         if fields:
-            row = {name: extract_field(item, spec) for name, spec in fields.items()}
+            row: dict[str, object] = {
+                name: extract_field(item, spec) for name, spec in fields.items()
+            }
         else:
             link = item.select_one("a")
             row = {
@@ -97,7 +99,7 @@ def scrape_infobox(soup: BeautifulSoup, source_url: str, scraped_at: str) -> lis
     if infobox is None:
         return []
 
-    row = {"source_url": source_url, "scraped_at": scraped_at}
+    row: dict[str, str | float | None] = {"source_url": source_url, "scraped_at": scraped_at}
     for table_row in infobox.select("tr"):
         label = table_row.find("th")
         value = table_row.find("td")
